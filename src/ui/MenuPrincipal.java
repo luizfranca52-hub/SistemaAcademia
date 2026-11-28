@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MenuPrincipal {
-    // TODO: confirmar com o grupo (a pendência cita 5% no pix)
     private static final double DESCONTO_PIX = 5.0;
 
     private final UsuarioController usuarioCtrl;
@@ -34,7 +33,6 @@ public class MenuPrincipal {
         this.treinoCtrl = treinoCtrl;
     }
 
-    // ------------------------------------------------------------ fluxo principal
     public void iniciar() {
         while (true) {
             logado = fazerLogin();
@@ -81,7 +79,6 @@ public class MenuPrincipal {
             if (op == 0) {
                 continuar = false;
             } else {
-                // nenhuma exceção pode fechar o programa
                 try {
                     executar(op);
                 } catch (AcessoNegadoException e) {
@@ -98,7 +95,6 @@ public class MenuPrincipal {
         logado = null;
     }
 
-    // ------------------------------------------------------------ menu
     private void mostrarMenu() {
         System.out.println("\n===== MENU (" + logado.getPerfil() + ") =====");
         item(1, "Cadastrar usuário", Permissao.GERENCIAR_PESSOAS);
@@ -123,7 +119,6 @@ public class MenuPrincipal {
         System.out.println("  0 - Sair (logout)");
     }
 
-    // só mostra a opção se o perfil tiver a permissão
     private void item(int numero, String texto, Permissao p) {
         if (logado.temPermissao(p)) {
             System.out.println("  " + numero + " - " + texto);
@@ -232,8 +227,6 @@ public class MenuPrincipal {
         }
     }
 
-    // ------------------------------------------------------------ ações com mais de um campo
-    // aluno logado usa o próprio id; os outros perfis informam
     private int idDoAluno() {
         if (logado.getPerfil() == Perfil.ALUNO) {
             return logado.getPessoa().getId();
@@ -341,7 +334,6 @@ public class MenuPrincipal {
         System.out.println(aulaCtrl.criarAula(id, modalidade, idInstrutor, dias, hora, vagas));
     }
 
-    // 1=segunda ... 7=domingo
     private List<DayOfWeek> lerDias() {
         List<DayOfWeek> dias = new ArrayList<>();
         System.out.println("Dias (1=seg 2=ter 3=qua 4=qui 5=sex 6=sáb 7=dom). Digite um por vez, 0 para terminar.");
