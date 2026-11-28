@@ -6,12 +6,10 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
-// Leitura segura do terminal: digitar letra onde se espera número não derruba o programa
 public class Entrada {
     private final Scanner sc = new Scanner(System.in);
     private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    // texto obrigatório. Recusa ";" porque ele é o separador dos arquivos .txt
     public String lerTexto(String msg) {
         while (true) {
             String t = lerTextoOpcional(msg);
@@ -23,7 +21,6 @@ public class Entrada {
         }
     }
 
-    // pode ficar vazio (só dar Enter)
     public String lerTextoOpcional(String msg) {
         while (true) {
             System.out.print(msg + ": ");
@@ -90,7 +87,6 @@ public class Entrada {
         }
     }
 
-    // mostra os valores do enum numerados e devolve o escolhido
     public <E extends Enum<E>> E lerEnum(String msg, E[] valores) {
         System.out.println(msg + ":");
         for (int i = 0; i < valores.length; i++) {
