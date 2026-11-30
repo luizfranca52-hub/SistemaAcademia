@@ -17,18 +17,18 @@ Repositório: https://github.com/luizfranca52-hub/SistemaAcademia
 
 ## Como rodar
 
-Requisitos: **Java 17 ou mais novo** (o código usa `Stream.toList()`).
+Requisitos: **Java 17 ou mais novo** (o código usa `Stream.toList()`). O `-encoding UTF-8` garante que os acentos saiam certos mesmo no Java 17 do Windows, que não usa UTF-8 por padrão.
 
 ```
 git clone https://github.com/luizfranca52-hub/SistemaAcademia.git
 cd SistemaAcademia
-javac -d out $(find src -name "*.java")      # Windows PowerShell: javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
+javac -encoding UTF-8 -d out $(find src -name "*.java")      # Windows PowerShell: javac -encoding UTF-8 -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
 java -cp out Main
 ```
 
 Também é possível abrir a pasta no VS Code e executar `src/Main.java`.
 
-Os dados ficam na pasta `data/`, criada automaticamente na primeira execução (um `.txt` por entidade). Para recomeçar do zero, apague a pasta `data/`.
+Os dados ficam na pasta `data/`, criada automaticamente na primeira execução (um `.txt` por entidade). Para recomeçar do zero, apague a pasta `data/`. Se um `.txt` tiver uma linha inválida (editada à mão, por exemplo), o sistema avisa, ignora a linha e guarda uma cópia do arquivo original em `.bak`.
 
 ### Logins de teste (criados no primeiro uso)
 
@@ -99,7 +99,7 @@ Usado em `FinanceiroController.registrarPagamentoPix/Cartao/Dinheiro()`. Cada fi
 | 15 | Aula com alunos inscritos não pode ser removida e as vagas não podem ficar abaixo dos inscritos | `AulaColetivaController.removerAula()` e `alterarVagas()` |
 | 16 | Equipamento em manutenção ou inativo não entra em treino | `Equipamento.verificarDisponivel()`; `TreinoController.adicionarExercicioNoTreino()`; `EquipamentoIndisponivelException` |
 | 17 | Avaliação física só com intervalo mínimo de 30 dias para a mesma pessoa | `TreinoController.registrarAvaliacao()` |
-| 18 | Login bloqueia com 3 senhas erradas; só o administrativo desbloqueia | `Usuario.autenticar()`; `UsuarioController.login()` e `desbloquearUsuario()` |
+| 18 | Login bloqueia com 3 senhas erradas; só o administrativo desbloqueia; o último administrativo ativo nunca fica bloqueado, senão ninguém mais conseguiria desbloquear usuários | `Usuario.autenticar()`; `UsuarioController.login()`, `protegerUltimoAdministrativo()` e `desbloquearUsuario()` |
 | 19 | CPF único por vínculo (aluno ou funcionário) e login único | `UsuarioController.validarCpfDisponivel()` e `validarLoginDisponivel()` |
 | 20 | Aluno menor de 18 anos só cadastra com responsável; funcionário só maior de 18; instrutor exige CREF | `Aluno` (construtor), `Funcionario` (construtor), `Instrutor` (construtor) |
 | 21 | Exercício que está em algum treino não pode ser removido | `TreinoController.removerExercicio()` |
@@ -115,7 +115,6 @@ Outras validações de dados (todas com exceção): nome obrigatório, CPF com 1
 - Aviso de vencimento por WhatsApp.
 - Pessoa com vários papéis (aluno que também é funcionário usa dois cadastros). Hoje é permitido o mesmo CPF em um aluno e em um funcionário (CPF único por vínculo). Um cadastro único com vários papéis seria uma melhoria futura.
 - Remoção de usuário confere matrícula ativa, aula ou treino da pessoa: hoje apaga só o login.
-- Arquivo `.txt` editado à mão ou com linha quebrada: o sistema não abre (a linha inválida lança erro) em vez de ignorar a linha com aviso.
 - Gravação atômica dos arquivos (escrever em temporário e trocar).
 
 ## Funcionalidades
@@ -174,10 +173,19 @@ Além do CRUD (mais de 7):
 - Mitigação: `FinanceiroController.atualizarVencidas()` roda ao abrir o sistema e antes do relatório de inadimplentes; `AulaColetivaController.inscreverAlunoNaAula()` exige matrícula ativa.
 - Classes: `Matricula`, `FinanceiroController`, `AulaColetivaController`.
 
+### Outro risco tratado
+
+**Arquivo `.txt` editado à mão ou com linha quebrada**
+- Situação: alguém abre `data/alunos.txt` num editor e apaga um campo, ou digita a data em outro formato.
+- Problema: os métodos `paraAluno()`, `paraMatricula()` e equivalentes lançam erro ao converter a linha.
+- Impacto: sem tratamento, o sistema inteiro deixava de abrir por causa de uma linha.
+- Mitigação: o `carregar()` de cada `*Arquivo` captura o erro da linha, mostra um aviso com o número da linha e segue a carga (`LinhaInvalida.avisar()`). Antes da próxima gravação apagar a linha, `LinhaInvalida.guardarCopia()` salva o arquivo original em `.bak`. Registros que dependem da linha ignorada (por exemplo, a matrícula de um aluno que não carregou) também são ignorados com aviso.
+- Classes: `LinhaInvalida` e todos os `*Arquivo` do pacote `repository`.
+
 ### Riscos conhecidos e não tratados
 
-- **Arquivo `.txt` editado à mão ou com linha quebrada.** Os métodos `paraAluno()`, `paraMatricula()` e equivalentes lançam erro, e o sistema não abre (`Main` mostra "Erro ao carregar os dados"). Mitigação futura: ignorar a linha inválida com aviso.
 - **Programa fecha durante a gravação.** `gravar()` reescreve o arquivo inteiro; uma interrupção deixa o arquivo pela metade. Mitigação futura: gravar em arquivo temporário e renomear.
+- **Tentativas ilimitadas no último administrativo.** Para o sistema não ficar sem ninguém que desbloqueie usuários, `UsuarioController.protegerUltimoAdministrativo()` não deixa o último administrativo ativo ser bloqueado, então a senha dele pode ser tentada sem limite. Mitigação futura: um tempo de espera entre as tentativas, em vez do bloqueio.
 
 ## Diagrama de classes
 
